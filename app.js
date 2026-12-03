@@ -3,7 +3,7 @@ const API = 'https://tight-truth-9640.bin-086.workers.dev';
 const $ = s => document.querySelector(s), sh = $('#sh');
 const V = ['home', 'shop', 'journal', 'partner', 'about'];
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
-const PH = 'data:image/svg+xml,' + encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 400"><rect width="400" height="400" fill="#e8e1d5"/><text x="200" y="210" font-size="26" text-anchor="middle" fill="#826b4c" font-family="sans-serif" letter-spacing="4">照片待補</text></svg>');
+const PH = 'data:image/svg+xml,' + encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 400"><rect width="400" height="400" fill="#dedcd7"/><text x="200" y="210" font-size="20" text-anchor="middle" fill="#8a857c" font-family="sans-serif" letter-spacing="6">照片待補</text></svg>');
 const src = p => !p ? PH : p.startsWith('/img/') ? API + p : p;
 const fmtDate = d => d ? new Date(d).toLocaleDateString('zh-TW') : '';
 let items = [], posts = [], comments = [], cats = ['全部'], lat = [];
@@ -63,7 +63,15 @@ function renderPosts() {
 document.addEventListener('click', e => { const b = e.target.closest('.seg button'); if (!b) return; const v = b.closest('.v'); v.querySelectorAll('.seg button').forEach(x => x.classList.toggle('on', x == b)); v.querySelectorAll('.pn').forEach(p => p.classList.toggle('on', p.dataset.n == b.dataset.t)) });
 sh.addEventListener('click', e => { if (e.target == sh) sh.close() });
 function cl() { sh.close() }
-function sheet(h) { $('#sb').innerHTML = '<button class="x" onclick="cl()" aria-label="關閉">×</button>' + h; if (!sh.open) sh.showModal(); sh.scrollTop = 0 }
+// 寬螢幕：詳情改成右側面板，主畫面同步縮窄；手機：維持底部抽屜
+const wide = matchMedia('(min-width:900px)');
+function sheet(h) {
+  $('#sb').innerHTML = '<button class="x" onclick="cl()" aria-label="關閉">×</button>' + h;
+  if (!sh.open) { if (wide.matches) { sh.classList.add('side'); sh.show(); document.body.classList.add('panel') } else { sh.classList.remove('side'); sh.showModal() } }
+  sh.scrollTop = 0
+}
+sh.addEventListener('close', () => document.body.classList.remove('panel'));
+addEventListener('keydown', e => { if (e.key == 'Escape' && sh.open) sh.close() });
 function show(id, h) { view = h ? lat : list; cur = view.findIndex(x => x.id == id); detail() }
 function step(d) { cur = (cur + d + view.length) % view.length; detail() }
 
