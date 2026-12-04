@@ -23,7 +23,7 @@ function route() {
 addEventListener('hashchange', route); route();
 
 async function load() {
-  const base = await fetch('items.json').then(r => r.json());
+  const [base, seedPosts] = await Promise.all([fetch('items.json?v=20261204b').then(r => r.json()), fetch('posts.json?v=20261204b').then(r => r.json()).catch(() => [])]);
   let live = { items: [], posts: [], comments: [] };
   try {
     const r = await fetch(API + '/api/all');
@@ -37,16 +37,16 @@ async function load() {
     map.set(x.id, n);
   });
   items = [...map.values()].filter(x => x.status !== 'hidden').sort((a, b) => a.id.localeCompare(b.id));
-  posts = live.posts || []; comments = live.comments || [];
+  posts = (live.posts || []).concat(seedPosts.filter(s => !(live.posts || []).some(p => p.id == s.id))); comments = live.comments || [];
   cats = ['全部', ...new Set(items.map(x => x.cat))];
-  lat = items.filter(x => !x.hold).slice(-3).reverse();
+  lat = items.filter(x => !x.hold && x.img).slice(-3).reverse();
   $('#latest').innerHTML = lat.map(x => card(x, 1)).join('');
   render(); renderPosts();
 }
 
 function render() {
   list = items.filter(x => (cat == '全部' || x.cat == cat) && (x.name + x.id).toLowerCase().includes(q.toLowerCase()));
-  if (srt != 'default') list.sort((a, b) => srt == 'low' ? (a.price ?? 1e9) - (b.price ?? 1e9) : (b.price ?? 0) - (a.price ?? 0));
+  if (srt == 'default') list.sort((a, b) => (!!b.img - !!a.img) || b.id.localeCompare(a.id)); else list.sort((a, b) => srt == 'low' ? (a.price ?? 1e9) - (b.price ?? 1e9) : (b.price ?? 0) - (a.price ?? 0));
   const L = $('#list'); L.innerHTML = list.map(x => card(x)).join('') || '<p>沒有符合的物件</p>'; L.className = mode; L.scrollLeft = 0;
   $('#n').textContent = `老物選集 · ${list.length} 件` + (mode == 'swipe' ? ' · 左右滑動 →' : '');
   const C = $('#chips'), s = C.scrollLeft; C.innerHTML = cats.map((c, i) => `<button class="chip${c == cat ? ' on' : ''}" onclick="setCat(${i})">${esc(c)}</button>`).join(''); C.scrollLeft = s
